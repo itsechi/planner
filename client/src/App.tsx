@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import Lists from "./components/Lists";
 import type { List } from "./types/lists";
 import type { Task } from "./types/tasks";
+import { fetchLists, saveLists } from "./api/api";
 
 // TODO for now:
 // Add a button that adds a new list and in that list you can add tasks
@@ -11,6 +12,21 @@ import type { Task } from "./types/tasks";
 function App() {
   const [listName, setListName] = useState("");
   const [lists, setLists] = useState<List[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+useEffect(() => {
+  fetchLists()
+    .then((data) => {
+      setLists(data);
+      setLoaded(true);
+    })
+    .catch(() => setLoaded(true));
+}, []);
+
+useEffect(() => {
+  if (!loaded) return;
+  saveLists(lists).catch(console.error);
+}, [lists, loaded]);
 
   const handleAddList = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,12 +97,12 @@ function App() {
           {lists.length > 0 ? "Add another list" : "Add your first list"}
         </button>
       </form>
-      <Lists
+     {loaded && <Lists
         lists={lists}
         onAddTask={handleAddTask}
         onStatusChange={handleStatusChange}
         onDeleteTask={handleDeleteTask}
-      />
+      />}
     </>
   );
 }
