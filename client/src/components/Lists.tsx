@@ -8,7 +8,12 @@ interface ListItemProps {
   onDeleteTask: (listId: string, taskId: string) => void;
 }
 
-const Lists = ({ lists, onAddTask, onStatusChange, onDeleteTask }: ListItemProps) => {
+const Lists = ({
+  lists,
+  onAddTask,
+  onStatusChange,
+  onDeleteTask,
+}: ListItemProps) => {
   return (
     <>
       {lists.length > 0 &&
@@ -18,6 +23,7 @@ const Lists = ({ lists, onAddTask, onStatusChange, onDeleteTask }: ListItemProps
             onAddTask={onAddTask}
             onStatusChange={onStatusChange}
             onDeleteTask={onDeleteTask}
+            key={list.id}
           />
         ))}
     </>

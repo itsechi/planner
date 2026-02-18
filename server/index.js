@@ -30,15 +30,54 @@ app.get("/lists", async (req, res) => {
 });
 
 app.post("/lists", async (req, res) => {
-  const lists = req.body;
+  const newList = req.body;
 
-  if (!Array.isArray(lists)) {
-    return res.status(400).json({ error: "Invalid payload" });
-  }
+  const data = await readData();
+  data.push(newList);
 
-  await writeData(lists);
-  res.json({ ok: true });
-  
+  await writeData(data);
+  res.json(newList);
+});
+
+app.post("/lists/:listId/tasks", async (req, res) => {
+  const { listId } = req.params;
+  const task = req.body;
+
+  const data = await readData();
+
+  const list = data.find((l) => l.id === listId);
+  if (!list) return res.sendStatus(404);
+
+  list.tasks.push(task);
+
+  await writeData(data);
+  res.json(task);
+});
+
+app.patch("/lists/:listId/tasks/:taskId", async (req, res) => {
+  const { listId, taskId } = req.params;
+  const data = await readData();
+  const list = data.find((l) => l.id === listId);
+  if (!list) return res.sendStatus(404);
+
+  const task = list.tasks.find((t) => t.id === taskId);
+  if (!task) return res.sendStatus(404);
+
+  task.completed = !task.completed;
+
+  await writeData(data);
+  res.json(task);
+});
+
+app.delete("/lists/:listId/tasks/:taskId", async (req, res) => {
+  const { listId, taskId } = req.params;
+  const data = await readData();
+  const list = data.find((l) => l.id === listId);
+  if (!list) return res.sendStatus(404);
+
+  list.tasks = list.tasks.filter((t) => t.id !== taskId);
+  await writeData(data);
+  res.sendStatus(204);
 });
 
 app.listen(PORT, () => {

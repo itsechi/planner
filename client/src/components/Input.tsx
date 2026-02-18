@@ -19,7 +19,7 @@ const Input = ({
       onSubmit={(e) => {
         e.preventDefault();
         setValue("");
-        addTask(value, list.timestamp);
+        addTask(value, list.id);
       }}
     >
       <input type="text" value={value} onChange={handleChange} />

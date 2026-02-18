@@ -12,7 +12,7 @@ interface ListItemProps {
 const ListItem = ({ list, onAddTask, onStatusChange, onDeleteTask }: ListItemProps) => {
 
   return (
-    <div key={list.timestamp}>
+    <div key={list.id}>
       <p>{list.name}</p>
       <Input addTask={onAddTask} list={list}/>
       <TaskList onStatusChange={onStatusChange} onDeleteTask={onDeleteTask} list={list} />
