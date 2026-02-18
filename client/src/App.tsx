@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import DrawingCanvas, { type Stroke } from "./DrawingCanvas";
 
-const API_URL = 'http://localhost:3001/api/strokes';
+const API_URL = import.meta.env.VITE_API_URL;
 
 const App: React.FC = () => {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
