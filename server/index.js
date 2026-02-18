@@ -1,85 +1,54 @@
-import express from "express";
-import fs from "fs/promises";
-import cors from "cors";
-import path from "path";
+import express from 'express';
+import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import cors from 'cors'; // <-- add this
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3001;
 
-app.use(cors());
+// Enable CORS for all routes
+app.use(cors()); // <-- add this
+
 app.use(express.json());
 
-const DATA_FILE = path.resolve("./data.json");
+const STROKES_FILE = path.join(__dirname, 'strokes.json');
 
-async function readData() {
+// Ensure file exists
+async function initFile() {
   try {
-    const raw = await fs.readFile(DATA_FILE, "utf-8");
-    return JSON.parse(raw);
+    await fs.access(STROKES_FILE);
   } catch {
-    return [];
+    await fs.writeFile(STROKES_FILE, '[]');
   }
 }
+initFile();
 
-async function writeData(data) {
-  await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2));
-}
-
-app.get("/lists", async (req, res) => {
-  const data = await readData();
-  res.json(data);
+// GET all strokes
+app.get('/api/strokes', async (req, res) => {
+  try {
+    const data = await fs.readFile(STROKES_FILE, 'utf8');
+    res.json(JSON.parse(data));
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to read strokes' });
+  }
 });
 
-app.post("/lists", async (req, res) => {
-  const newList = req.body;
-
-  const data = await readData();
-  data.push(newList);
-
-  await writeData(data);
-  res.json(newList);
+// POST a new stroke
+app.post('/api/strokes', async (req, res) => {
+  try {
+    const newStroke = req.body;
+    const data = await fs.readFile(STROKES_FILE, 'utf8');
+    const strokes = JSON.parse(data);
+    strokes.push(newStroke);
+    await fs.writeFile(STROKES_FILE, JSON.stringify(strokes, null, 2));
+    res.status(201).json({ message: 'Stroke saved' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save stroke' });
+  }
 });
 
-app.post("/lists/:listId/tasks", async (req, res) => {
-  const { listId } = req.params;
-  const task = req.body;
-
-  const data = await readData();
-
-  const list = data.find((l) => l.id === listId);
-  if (!list) return res.sendStatus(404);
-
-  list.tasks.push(task);
-
-  await writeData(data);
-  res.json(task);
-});
-
-app.patch("/lists/:listId/tasks/:taskId", async (req, res) => {
-  const { listId, taskId } = req.params;
-  const data = await readData();
-  const list = data.find((l) => l.id === listId);
-  if (!list) return res.sendStatus(404);
-
-  const task = list.tasks.find((t) => t.id === taskId);
-  if (!task) return res.sendStatus(404);
-
-  task.completed = !task.completed;
-
-  await writeData(data);
-  res.json(task);
-});
-
-app.delete("/lists/:listId/tasks/:taskId", async (req, res) => {
-  const { listId, taskId } = req.params;
-  const data = await readData();
-  const list = data.find((l) => l.id === listId);
-  if (!list) return res.sendStatus(404);
-
-  list.tasks = list.tasks.filter((t) => t.id !== taskId);
-  await writeData(data);
-  res.sendStatus(204);
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on ${PORT}`);
-});
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
